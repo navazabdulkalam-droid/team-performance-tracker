@@ -201,7 +201,9 @@ body::before{inset:-12%}
 'use strict';
 var STATE=JSON.parse(document.getElementById('state').textContent);
 var FB_CONFIG={apiKey:"AIzaSyCLowY0UbgL8P-evRTNGxa_jrILeXCKKIA",authDomain:"team-performance-tracker-b4b35.firebaseapp.com",projectId:"team-performance-tracker-b4b35",storageBucket:"team-performance-tracker-b4b35.firebasestorage.app",messagingSenderId:"959483780045",appId:"1:959483780045:web:a3f51c42a25a7ec9128284"};
-var OWNER='navaz.abdulkalam@gmail.com';
+var OWNER='navaz@ankurahomes.com';
+var ORG_DOMAIN='@ankurahomes.com';
+var MS_TENANT='4292fec9-3683-4876-b49d-f094f9c3d6e6';
 var FB_OK=typeof firebase!=='undefined';
 var auth=null,db=null,unsub=null;
 function docId(k){return k.replace('|','__');}
@@ -499,9 +501,9 @@ function doExport(){
   .catch(function(e){var c=e&&e.code||'';if(c==='declined')return;ui.flash=c==='host_unavailable'?'This app cannot save files. Open the tracker in a browser to download.':'Download is not available in this view. Open the tracker on its own page and try again.';render();});
 }
 function accessCard(){
-  var s='<section class="card"><div><h2>People with access</h2><p class="sub">These Google accounts can sign in and view locked ratings. They cannot enter or change ratings. You ('+esc(OWNER)+') always have full access.</p></div>';
+  var s='<section class="card"><div><h2>People with access</h2><p class="sub">These office accounts can sign in and view locked ratings. They cannot enter or change ratings. You ('+esc(OWNER)+') always have full access.</p></div>';
   s+=ui.viewers.length?'<div class="todo">'+ui.viewers.map(function(v){return '<div class="row between"><span>'+esc(v)+'</span><button class="btn" data-act="viewer-del" data-email="'+esc(v)+'">Remove</button></div>';}).join('')+'</div>':'<p class="sub">Nobody else has access yet.</p>';
-  s+='<div class="row"><div class="field" style="flex:1;min-width:220px"><label for="viewer-email">Google email to add</label><input type="email" id="viewer-email" placeholder="name@gmail.com" autocomplete="off" style="font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:14px;padding:7px 9px;width:100%"></div><button class="btn primary" data-act="viewer-add" style="align-self:flex-end">Add</button></div>';
+  s+='<div class="row"><div class="field" style="flex:1;min-width:220px"><label for="viewer-email">Office email to add</label><input type="email" id="viewer-email" placeholder="name@ankurahomes.com" autocomplete="off" style="font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:14px;padding:7px 9px;width:100%"></div><button class="btn primary" data-act="viewer-add" style="align-self:flex-end">Add</button></div>';
   return s+(ui.accessMsg?'<p class="banner '+(ui.accessErr?'err':'ok')+'" role="status">'+esc(ui.accessMsg)+'</p>':'')+'</section>';
 }
 function setViewers(list,msg){
@@ -555,7 +557,7 @@ function render(){
     if(!FB_OK)g+='<h2>Could not connect</h2><p class="sub">The sign-in service did not load. Check the internet connection and reload the page.</p>';
     else if(ui.gate==='loading')g+='<h2>Opening the tracker</h2><p class="sub">Checking your access…</p>';
     else if(ui.gate==='denied')g+='<h2>No access for this account</h2><p class="sub">'+esc(ui.user)+' is not on the access list. Ask '+esc(HEAD)+' to add this email under Records, People with access. Then sign in again.</p><div class="row"><button class="btn primary" data-act="signout">Use a different account</button></div>';
-    else g+='<h2>Sign in to open the tracker</h2><p class="sub">Ratings are private. Only approved Google accounts can see them.</p>'+(ui.authErr?'<p class="banner err" role="status">'+esc(ui.authErr)+'</p>':'')+'<div class="row"><button class="btn primary" data-act="signin">Sign in with Google</button></div>';
+    else g+='<h2>Sign in to open the tracker</h2><p class="sub">Ratings are private. Sign in with your Ankura Homes office account. Only approved accounts can see them.</p>'+(ui.authErr?'<p class="banner err" role="status">'+esc(ui.authErr)+'</p>':'')+'<div class="row"><button class="btn primary" data-act="signin">Sign in with Microsoft</button></div>';
     root.innerHTML=g+'</section></div>';return;
   }
   var anim=ui.anim;ui.anim=false;
@@ -641,9 +643,9 @@ root.addEventListener('click',function(ev){
   else if(a==='pick-per'){ui.recPer=b.getAttribute('data-per');render();}
   else if(a==='export')doExport();
   else if(a==='backup'){dl('team-performance-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(STATE),'application/json');ui.flash='Backup downloaded. Keep the file somewhere safe.';render();}
-  else if(a==='signin'){ui.authErr=null;auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(e){var c=e&&e.code||'';if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return;ui.authErr=c==='auth/popup-blocked'?'The sign-in window was blocked. Allow pop-ups for this page and try again.':'Sign-in did not complete. Try again.';render();});}
+  else if(a==='signin'){ui.authErr=null;auth.signInWithPopup((function(){var pv=new firebase.auth.OAuthProvider('microsoft.com');pv.setCustomParameters({tenant:MS_TENANT,prompt:'select_account'});return pv;})()).catch(function(e){var c=e&&e.code||'';if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return;ui.authErr=c==='auth/popup-blocked'?'The sign-in window was blocked. Allow pop-ups for this page and try again.':(c==='auth/operation-not-allowed'?'Microsoft sign-in is not switched on yet. Ask the tracker owner to finish the setup.':'Sign-in did not complete. Try again.');render();});}
   else if(a==='signout'){auth.signOut();}
-  else if(a==='viewer-add'){var em=(document.getElementById('viewer-email').value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ui.accessMsg='Enter a full email address, like name@gmail.com.';ui.accessErr=true;render();}else if(em===OWNER||ui.viewers.indexOf(em)>=0){ui.accessMsg=em+' already has access.';ui.accessErr=true;render();}else setViewers(ui.viewers.concat([em]),em+' can now sign in and view.');}
+  else if(a==='viewer-add'){var em=(document.getElementById('viewer-email').value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ui.accessMsg='Enter a full email address, like name@ankurahomes.com.';ui.accessErr=true;render();}else if(em.slice(-ORG_DOMAIN.length)!==ORG_DOMAIN){ui.accessMsg='Only '+ORG_DOMAIN+' office emails can be added.';ui.accessErr=true;render();}else if(em===OWNER||ui.viewers.indexOf(em)>=0){ui.accessMsg=em+' already has access.';ui.accessErr=true;render();}else setViewers(ui.viewers.concat([em]),em+' can now sign in and view.');}
   else if(a==='viewer-del'){var de=b.getAttribute('data-email');setViewers(ui.viewers.filter(function(x){return x!==de;}),de+' no longer has access.');}
   else if(a==='save-draft')save(false);
   else if(a==='ask-lock'){var f=readForm();keepForm(f);if(weighted(f.p,f.scores)==null){say('Score all five aspects before locking.','err');}else{ui.msg=null;ui.confirm=true;}render();}
