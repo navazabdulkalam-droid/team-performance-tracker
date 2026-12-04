@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Team Performance Tracker</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><style id="css">
+/* Layout idea: a ledger on frosted glass. Floating pill tabs, summary first, one glass card per person, cool blue-teal-violet light behind. */
+:root{
+  --bg:#dfe9f7;
+  --bg-grad:radial-gradient(900px 620px at 6% -6%,#b5e2ff 0%,transparent 60%),radial-gradient(820px 600px at 102% 2%,#cbc8ff 0%,transparent 56%),radial-gradient(900px 700px at 50% 112%,#b0efe4 0%,transparent 60%),linear-gradient(180deg,#eaf2fc,#dce8f7);
+  --surface:rgba(255,255,255,.6); --surface-2:rgba(70,110,180,.13); --field:rgba(255,255,255,.72); --edge:rgba(255,255,255,.8);
+  --ink:#0f1f3a; --muted:#4a5c7a; --line:rgba(40,70,120,.17);
+  --accent:#0a6ae6; --accent-ink:#ffffff; --on-danger:#ffffff;
+  --a-bg:rgba(40,190,150,.22); --a-fg:#08664c; --b-bg:rgba(10,132,255,.18); --b-fg:#0a4aa8; --c-bg:rgba(255,70,100,.17); --c-fg:#a3173a;
+  --warn-bg:rgba(255,180,40,.26); --warn-fg:#6f4a00;
+  --shadow:0 12px 34px rgba(30,60,120,.14); --shine:rgba(255,255,255,.55); --a-v:#19c39a; --b-v:#2a8cff; --c-v:#ff4d6d;
+  --font-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Segoe UI",system-ui,sans-serif;
+  --font-body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#070d1c;
+    --bg-grad:radial-gradient(900px 620px at 6% -6%,#12407f 0%,transparent 60%),radial-gradient(820px 600px at 102% 2%,#3b2b8c 0%,transparent 56%),radial-gradient(900px 700px at 50% 112%,#0b5a66 0%,transparent 60%),linear-gradient(180deg,#070d1c,#0b1428);
+    --surface:rgba(255,255,255,.085); --surface-2:rgba(255,255,255,.1); --field:rgba(255,255,255,.09); --edge:rgba(255,255,255,.2);
+    --ink:#eaf1ff; --muted:#a6b5d0; --line:rgba(255,255,255,.14);
+    --accent:#5aa9ff; --accent-ink:#06162e; --on-danger:#3a0614;
+    --a-bg:rgba(48,209,160,.2); --a-fg:#86efc9; --b-bg:rgba(64,156,255,.24); --b-fg:#a9d0ff; --c-bg:rgba(255,90,120,.22); --c-fg:#ffb0c0;
+    --warn-bg:rgba(255,200,80,.2); --warn-fg:#ffd98a;
+    --shadow:0 12px 34px rgba(0,0,0,.42); --shine:rgba(255,255,255,.09);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#070d1c;
+  --bg-grad:radial-gradient(900px 620px at 6% -6%,#12407f 0%,transparent 60%),radial-gradient(820px 600px at 102% 2%,#3b2b8c 0%,transparent 56%),radial-gradient(900px 700px at 50% 112%,#0b5a66 0%,transparent 60%),linear-gradient(180deg,#070d1c,#0b1428);
+  --surface:rgba(255,255,255,.085); --surface-2:rgba(255,255,255,.1); --field:rgba(255,255,255,.09); --edge:rgba(255,255,255,.2);
+  --ink:#eaf1ff; --muted:#a6b5d0; --line:rgba(255,255,255,.14);
+  --accent:#5aa9ff; --accent-ink:#06162e; --on-danger:#3a0614;
+  --a-bg:rgba(48,209,160,.2); --a-fg:#86efc9; --b-bg:rgba(64,156,255,.24); --b-fg:#a9d0ff; --c-bg:rgba(255,90,120,.22); --c-fg:#ffb0c0;
+  --warn-bg:rgba(255,200,80,.2); --warn-fg:#ffd98a;
+  --shadow:0 12px 34px rgba(0,0,0,.42); --shine:rgba(255,255,255,.09);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5}
+h1,h2,h3{font-family:var(--font-display);font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:22px} h2{font-size:17px} h3{font-size:15px}
+p{margin:0}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 56px;display:flex;flex-direction:column;gap:20px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.sub{color:var(--muted);font-size:13px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line)}
+.tab{font:inherit;font-weight:500;color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;cursor:pointer}
+.tab[aria-current="page"]{color:var(--accent);border-bottom-color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.between{justify-content:space-between}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.t-A{background:var(--a-bg);color:var(--a-fg)} .t-B{background:var(--b-bg);color:var(--b-fg)} .t-C{background:var(--c-bg);color:var(--c-fg)}
+.t-N{background:var(--surface-2);color:var(--muted)} .t-W{background:var(--warn-bg);color:var(--warn-fg)}
+.num{font-family:var(--font-display);font-weight:600;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.num small{font-family:var(--font-body);font-weight:400;font-size:13px;color:var(--muted)}
+.label{font-size:12px;color:var(--muted)}
+.mixbar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--surface-2)}
+.mixbar span{display:block;height:100%}
+.seg-A{background:var(--a-fg)} .seg-B{background:var(--b-fg)} .seg-C{background:var(--c-fg)}
+.stat{display:flex;flex-direction:column;gap:2px;min-width:0}
+button.btn,a.btn{font:inherit;font-weight:500;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 13px;cursor:pointer;text-decoration:none}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.danger{background:var(--c-fg);color:var(--surface);border-color:var(--c-fg)}
+button:disabled{opacity:.55;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.seg label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+select,input[type=number],textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 9px;width:100%}
+textarea{min-height:76px;resize:vertical}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field>label,.field>.lab{font-size:13px;font-weight:500}
+.aspect{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{position:relative;display:grid;place-items:center;width:42px;height:36px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-weight:600;font-variant-numeric:tabular-nums;background:var(--surface)}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg label:has(input:checked){background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.bench{font-size:12.5px;color:var(--muted);display:grid;gap:2px}
+.bench b{color:var(--ink);font-weight:600}
+.banner{border-radius:8px;padding:9px 12px;font-size:13.5px}
+.err{background:var(--c-bg);color:var(--c-fg)} .ok{background:var(--a-bg);color:var(--a-fg);font-weight:500} .info{background:var(--surface-2);color:var(--ink)} .warn{background:var(--warn-bg);color:var(--warn-fg)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12.5px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.notes{display:grid;gap:10px}
+.notes div{min-width:0}
+.notes p{white-space:pre-wrap;overflow-wrap:anywhere}
+.spark{width:100%;height:46px;display:block}
+.todo{display:flex;flex-direction:column}
+.todo>.row{padding:8px 0;border-top:1px solid var(--line)}
+.todo>.row:first-child{border-top:0}
+.chipbtn{font:inherit;color:inherit;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer}
+.chipbtn[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.scale{display:flex;flex-direction:column;gap:8px}
+.zones{display:flex;border-radius:8px;overflow:hidden}
+.z{font-size:12px;font-weight:600;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.marks{position:relative}
+.mark{position:absolute;font:inherit;font-size:12px;font-weight:600;border-radius:999px;border:1px solid var(--line);padding:2px 9px;cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mark[aria-pressed="true"],.mnode[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:2px}
+.map{display:flex;flex-direction:column;align-items:center}
+.mnode{font:inherit;font-weight:600;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 14px;text-align:center;display:flex;flex-direction:column;min-width:0}
+.mnode small{font-size:12px;font-weight:400;opacity:.85}
+button.mnode{cursor:pointer;width:100%}
+.mnode.head{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.mnode.t-A{background:var(--a-bg);color:var(--a-fg);border-color:var(--a-fg)}
+.mnode.t-B{background:var(--b-bg);color:var(--b-fg);border-color:var(--b-fg)}
+.mnode.t-C{background:var(--c-bg);color:var(--c-fg);border-color:var(--c-fg)}
+.mnode.dot{border-style:dashed;border-width:1.5px}
+.mnode.sub{font-size:13px;padding:6px 10px;border-radius:12px;text-align:left;align-items:flex-start}
+.stem{width:1px;height:18px;background:var(--muted)}
+.mrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;width:100%;border-top:1px solid var(--muted);padding-top:12px}
+.mcol{display:flex;flex-direction:column;gap:8px;min-width:0}
+.subs{display:flex;flex-direction:column;gap:6px;padding-left:12px;border-left:1px solid var(--muted);margin-left:14px}
+.subchip{font-size:13px;background:var(--surface-2);border-radius:8px;padding:5px 9px}
+.subchip small{display:block;color:var(--muted);font-size:12px}
+.detail{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:12px}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:minmax(110px,1.4fr) 2fr 24px;gap:10px;align-items:center;font-size:13.5px}
+.bar small{color:var(--muted)}
+.bt{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.bt span{display:block;height:100%;background:var(--accent)}
+.bv{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.benchbtn{font:inherit;font-size:12.5px;color:var(--muted);text-align:left;background:none;border:1px solid transparent;border-radius:6px;padding:3px 6px;cursor:pointer}
+.benchbtn:hover{border-color:var(--line);background:var(--surface-2)}
+tr.selrow td{background:var(--surface-2)}
+.linkbtn{font:inherit;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;font-weight:500}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.trend{width:100%;height:auto;display:block}
+.trend circle{cursor:pointer}
+.calcrow{display:grid;grid-template-columns:minmax(130px,1.3fr) 2fr 70px;gap:10px;align-items:center;font-size:13.5px}
+.calcrow output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+html{min-height:100%}
+body{min-height:100%;letter-spacing:-.005em;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--bg-grad)}
+h1{font-size:26px;letter-spacing:-.02em;font-weight:700} h2,h3{letter-spacing:-.01em}
+.card,.tabs{background:var(--surface);border:1px solid var(--edge);-webkit-backdrop-filter:blur(26px) saturate(175%);backdrop-filter:blur(26px) saturate(175%);box-shadow:var(--shadow),inset 0 1px 0 var(--edge)}
+.card{border-radius:24px;padding:18px}
+.tabs{border-radius:22px;padding:4px;align-self:flex-start;position:sticky;top:10px;z-index:5}
+.tab{border-bottom:0;border-radius:999px;padding:7px 16px}
+.tab[aria-current="page"]{background:var(--accent);color:var(--accent-ink);box-shadow:0 4px 12px rgba(10,106,230,.3)}
+button.btn,a.btn{border-radius:999px;background:var(--field);border-color:var(--edge);padding:7px 16px;box-shadow:inset 0 1px 0 var(--edge)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;box-shadow:0 6px 16px rgba(10,106,230,.28)}
+button.danger{background:var(--c-fg);color:var(--on-danger);border-color:transparent}
+select,input[type=number],textarea{background:var(--field);border-color:var(--line);border-radius:14px}
+.seg label{background:var(--field);border-radius:12px;border-color:var(--line)}
+.banner{border-radius:16px}
+.chipbtn{background:var(--field);border-color:var(--edge);border-radius:18px;box-shadow:inset 0 1px 0 var(--edge)}
+.mnode{border-radius:16px;border-color:var(--edge)}
+.subchip{border-radius:12px}
+.mark{box-shadow:0 3px 10px rgba(30,60,120,.16)}
+.mixbar{height:12px}
+.zones{border-radius:999px}
+.benchbtn{border-radius:10px}
+tr:last-child td{border-bottom:0}
+body::before{inset:-12%}
+.seg-A{background:var(--a-v)} .seg-B{background:var(--b-v)} .seg-C{background:var(--c-v)}
+.mixbar span{transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.card{position:relative}
+.card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),var(--shine),transparent 65%);transition:opacity .25s}
+.card:hover::after{opacity:1}
+.ring{flex:none;display:block}
+.ringv{transition:stroke-dashoffset .55s cubic-bezier(.2,.8,.2,1),stroke .3s}
+.rc-A{stroke:var(--a-v)} .rc-B{stroke:var(--b-v)} .rc-C{stroke:var(--c-v)} .rc-N{stroke:var(--muted)}
+.ringt{font:700 22px var(--font-display);fill:var(--ink);font-variant-numeric:tabular-nums}
+.ringt.sm{font-size:15px}
+.av{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;font-weight:700;font-size:15px;color:#fff;background:linear-gradient(135deg,#5ac8fa,#5e5ce6);box-shadow:0 4px 12px rgba(60,90,200,.3),inset 0 1px 0 rgba(255,255,255,.5)}
+.av.t-A{background:linear-gradient(135deg,#34d6b0,#0aa0c8)} .av.t-B{background:linear-gradient(135deg,#5ab8ff,#3a6cf0)} .av.t-C{background:linear-gradient(135deg,#ff8aa0,#e0457a)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{font:inherit;font-size:13px;font-weight:500;color:var(--ink);background:var(--field);border:1px solid var(--edge);border-radius:999px;padding:5px 13px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.stat .pill{align-self:flex-start}
+.sec{margin:6px 4px -8px}
+.z{padding:4px 6px}
+@media (max-width:480px){.tabs{align-self:stretch}.tab{flex:1;padding:7px 4px;font-size:14px}}
+.pgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+.hero{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+@media (prefers-reduced-motion:no-preference){
+  body::before{animation:drift 26s ease-in-out infinite alternate}
+  @keyframes drift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-4%,3%,0) scale(1.12)}}
+  .anim>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards}
+  .anim>*:nth-child(3){animation-delay:.05s}.anim>*:nth-child(4){animation-delay:.1s}.anim>*:nth-child(5){animation-delay:.15s}.anim>*:nth-child(n+6){animation-delay:.2s}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}}
+  .anim .ringv{animation:ringin 1s cubic-bezier(.2,.8,.2,1) backwards .15s}
+  @keyframes ringin{from{stroke-dashoffset:263.9}}
+  .pcard,.chipbtn,.mnode,.mark,.chip{transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
+  .pcard:hover{transform:translateY(-4px)}
+  button.chipbtn:hover,button.mnode:hover{transform:translateY(-2px)}
+  button:active{transform:scale(.97)}
+}
+@media (prefers-reduced-motion:no-preference){.tab,button.btn{transition:background .15s,color .15s}}
+</style></head><body><div id="root"></div><script id="state" type="application/json">{"v":1,"entries":{}}</script><script id="app">
+(function(){
+'use strict';
+var STATE=JSON.parse(document.getElementById('state').textContent);
+var STORE_OK=true;
+try{var saved=localStorage.getItem('tpt-state');if(saved){var sv=JSON.parse(saved);if(sv&&sv.entries)STATE=sv;}}catch(e){STORE_OK=false;}
+function dl(name,data,type){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:type||'text/plain'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);}
+var HEAD='Navaz Hussain';
+var PEOPLE=[
+{id:'anusha',name:'Anusha',role:'Project Documentation & Design Coordination',line:'Direct report',aspects:[
+['Documentation accuracy',30,'Zero errors; raises formatting standards.','Accurate with clear templates.','Frequent errors requiring rework.'],
+['Proactive pipeline tracking',25,'Flags missing files ahead of deadlines.','Tracks when prompted.','Files stall; needs constant follow-up.'],
+['Design coordination',20,'Bridges design and docs seamlessly.','Passes info as instructed.','Miscommunication causes delays.'],
+['Deadline adherence',15,'Delivers ahead of or on schedule.','Meets standard deadlines.','Misses submission commitments.'],
+['Early issue resolution',10,'Resolves data discrepancies independently.','Escalates routine issues.','Leaves bottlenecks unaddressed.']]},
+{id:'charan',name:'Ar. Charan',role:'Design Lead (managing Bharath & Shoaib)',line:'Direct report',aspects:[
+['Sub-team elevation',25,'Coaches Bharath & Shoaib to high-speed output.','Assigns tasks without coaching.','Sub-team underdelivers.'],
+['Design quality',25,'Elevates visual and drafting standards unprompted.','Delivers acceptable designs within brief.','Renders require repeated redos.'],
+['Autonomous execution',20,'Drives UTF and 3D visual milestones independently.','Needs clear check-ins.','Stalls without supervision.'],
+['Bottleneck resolution',15,'Solves technical and drafting clashes early.','Fixes issues after review.','Clashes surface late.'],
+['Delivery commitment',15,'Hits all design review milestones.','Meets routine timelines.','Misses handover deadlines.']]},
+{id:'rohini',name:'Ar. Rohini',role:'Architectural Lead (managing Harshitha & Leena)',line:'Dotted-line report',aspects:[
+['Supervision & mentorship',25,'Elevates Konak/Edge execution and research.','Manages reportees steadily.','Reportee output lacks direction.'],
+['Architectural problem-solving',25,'Spots and resolves planning constraints early.','Addresses design issues when flagged.','Planning roadblocks stall work.'],
+['Proactive ownership',20,'Drives solutions and research without prompting.','Executes given briefs reliably.','Waits for instructions.'],
+['Technical precision',15,'Sets high architectural and research depth.','Meets standard expectations.','Frequent drawing revisions.'],
+['Schedule reliability',15,'Delivers drawings and research on time.','Delivers with standard tracking.','Misses commitments.']]},
+{id:'jagan',name:'Jagan Mohan Reddy',role:'PM (Iqon West & Edge) & Liaisoning Manager',line:'Dotted-line report',aspects:[
+['Regulatory problem-solving',30,'Anticipates authority objections and clears files.','Handles routine liaisoning steps.','Files get stuck; escalates too late.'],
+['Proactive ownership',25,'Drives approvals and milestones unchased.','Follows up when instructed.','Requires constant chasing.'],
+['Timeline accountability',20,'Honors external and internal approval timelines.','Meets predictable milestones.','Repeatedly misses commitments.'],
+['Cross-team coordination',15,'Keeps internal teams aligned smoothly.','Shares updates when asked.','Misalignment causes rework.'],
+['Execution standards',10,'Maintains audit-ready liaisoning logs.','Maintains basic tracking.','Others must cover gaps.']]},
+{id:'bharath',name:'Bharath',role:'3D Visualizer',line:'Reports to Ar. Charan',lead:'charan',draft:true,aspects:[
+['Render quality',30,'Photoreal renders that lift presentation standards.','Acceptable renders within brief.','Renders need repeated redos.'],
+['Turnaround speed',25,'Delivers views ahead of schedule.','Meets agreed timelines.','Misses render deadlines.'],
+['Brief interpretation',20,'Reads design intent and fills gaps correctly.','Follows the brief as given.','Misreads briefs; needs re-explaining.'],
+['Revision handling',15,'Closes comments in one round.','Closes comments in two or three rounds.','The same comments keep recurring.'],
+['Initiative',10,'Proposes better views, materials and lighting unasked.','Suggests when asked.','Waits for every instruction.']]},
+{id:'shoaib',name:'Shoaib',role:'UTF Draftsman',line:'Reports to Ar. Charan',lead:'charan',draft:true,aspects:[
+['Drawing accuracy',30,'Error-free drawings; catches design mismatches.','Accurate after a routine check.','Frequent errors reach site.'],
+['Delivery on schedule',25,'Issues drawings ahead of site need.','Meets agreed dates.','Site waits for drawings.'],
+['Drawing standards',20,'Clean layers, sheets and naming every time.','Follows the template when reminded.','Inconsistent sheets need rework.'],
+['Revision control',15,'Tracks every revision and withdraws old sets.','Updates when told.','Outdated drawings stay in circulation.'],
+['Coordination and initiative',10,'Flags clashes with site and consultants early.','Raises issues when asked.','Clashes surface on site.']]},
+{id:'sushma',name:'Ar. Sushma',role:'Research Architect',line:'Reports to Ar. Rohini, dotted-line to Navaz Hussain',dot:true,lead:'rohini',draft:true,aspects:[
+['Research depth',30,'Findings are thorough, sourced and decision-ready.','Covers the brief adequately.','Shallow or unverified findings.'],
+['Usable insight',25,'Turns research into clear design recommendations.','Summarises findings as asked.','Output cannot be applied to projects.'],
+['Presentation clarity',20,'Clear, well-structured reports needing no rework.','Readable with minor edits.','Needs rewriting before use.'],
+['Timely delivery',15,'Delivers research ahead of design need.','Meets agreed dates.','Misses commitments.'],
+['Initiative',10,'Spots research needs before they are raised.','Takes up topics when assigned.','Waits for instructions.']]},
+{id:'harshitha',name:'Ar. Harshitha',role:'Project Architect (Konak & Edge)',line:'Reports to Ar. Rohini',lead:'rohini',draft:true,aspects:[
+['Design development',25,'Resolves details that raise project quality.','Develops drawings within brief.','Drawings need repeated correction.'],
+['Project coordination',25,'Keeps consultants and site aligned unprompted.','Coordinates when issues are raised.','Gaps cause rework on site.'],
+['Deliverable accuracy',20,'Drawing sets go out complete and error-free.','Minor corrections after review.','Frequent revisions after issue.'],
+['Schedule reliability',15,'Delivers Konak and Edge drawings ahead of need.','Meets agreed dates.','Misses commitments.'],
+['Ownership',15,'Drives open items to closure without chasing.','Closes items when followed up.','Waits for instructions.']]},
+{id:'leena',name:'Ar. Leena',role:'Research Architect',line:'Reports to Ar. Rohini',lead:'rohini',draft:true,aspects:[
+['Research depth',30,'Findings are thorough, sourced and decision-ready.','Covers the brief adequately.','Shallow or unverified findings.'],
+['Usable insight',25,'Turns research into clear design recommendations.','Summarises findings as asked.','Output cannot be applied to projects.'],
+['Presentation clarity',20,'Clear, well-structured reports needing no rework.','Readable with minor edits.','Needs rewriting before use.'],
+['Timely delivery',15,'Delivers research ahead of design need.','Meets agreed dates.','Misses commitments.'],
+['Initiative',10,'Spots research needs before they are raised.','Takes up topics when assigned.','Waits for instructions.']]}
+];
+var SCALE=[[5,'A-player standard','Consistently goes beyond the brief without being asked, solves problems early, raises quality standards, and actively elevates teammates.'],
+[4,'High B-player','Very dependable; executes expected tasks accurately with minimal supervision and occasionally takes proactive initiative.'],
+[3,'Core B-player','Does what is expected and does it well, sticks to instructions, needs clear direction, and rarely goes beyond the brief.'],
+[2,'At-risk / slipping','Needs frequent follow-ups, misses occasional commitments, or requires peers or managers to step in and cover gaps.'],
+[1,'Underperforming','Underdelivers, misses deadlines, drains managerial time and team energy, and requires work to be redone.']];
+var TIER={A:{name:'A player',action:'Empower them',target:'20–30%'},B:{name:'B player',action:'Develop them',target:'60–70%'},C:{name:'C player',action:'Fix quickly or move out',target:'≤10%'}};
+var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var TODAY=new Date();
+
+function periods(){
+  var out=[{id:'2026-ytd',label:'2026 (Jan–Nov)'}];
+  var y=2026,m=11,cy=TODAY.getFullYear(),cm=TODAY.getMonth();
+  while(y<cy||(y===cy&&m<=cm)){out.push({id:y+'-'+(m<9?'0':'')+(m+1),label:MON[m]+' '+y});m++;if(m>11){m=0;y++;}}
+  return out;
+}
+var PERIODS=periods();
+var SUBS={charan:[['Bharath','3D Visualizer'],['Shoaib','UTF Draftsman']],rohini:[['Ar. Harshitha','Project Architect, Konak & Edge'],['Ar. Leena','Research Architect']]};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function key(per,pid){return per+'|'+pid;}
+function entry(per,pid){return STATE.entries[key(per,pid)]||null;}
+function person(id){for(var i=0;i<PEOPLE.length;i++)if(PEOPLE[i].id===id)return PEOPLE[i];return PEOPLE[0];}
+function period(id){for(var i=0;i<PERIODS.length;i++)if(PERIODS[i].id===id)return PERIODS[i];return PERIODS[PERIODS.length-1];}
+function weighted(p,scores){
+  if(!scores)return null;var t=0;
+  for(var i=0;i<5;i++){if(!(scores[i]>=1&&scores[i]<=5))return null;t+=scores[i]*p.aspects[i][1];}
+  return Math.round(t)/100;
+}
+function tierOf(s){return s==null?null:(s>=4.2?'A':(s>=3?'B':'C'));}
+function fmt(s){return s==null?'–':s.toFixed(2);}
+function pct(s){return s==null?'':Math.round(s/5*100)+'%';}
+function attPct(a){if(!a||!(a.work>0)||a.present==null||a.present==='')return null;return Math.round(a.present/a.work*100);}
+function lockedList(p,lim){
+  var out=[];
+  (lim==null?PERIODS:PERIODS.slice(0,lim+1)).forEach(function(per){var e=ent(per,p);if(e&&e.locked){var s=weighted(p,e.scores);if(s!=null)out.push({per:per,e:e,s:s});}});
+  return out;
+}
+function pill(t,txt){return '<span class="pill t-'+(t||'N')+'">'+esc(txt)+'</span>';}
+function dateStr(d){return d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear();}
+
+var mem={};
+function ls(k,v){try{if(v===undefined)return localStorage.getItem('tpt-'+k);localStorage.setItem('tpt-'+k,v);}catch(e){if(v===undefined)return mem[k]||null;mem[k]=v;}return null;}
+var VIEWS=['dashboard','rate','records','framework'];
+function view(){var h=(location.hash||'').slice(1);return VIEWS.indexOf(h)>=0?h:'dashboard';}
+var sel={pid:ls('pid')||PEOPLE[0].id,per:ls('per')||PERIODS[PERIODS.length-1].id};
+sel.pid=person(sel.pid).id;sel.per=period(sel.per).id;
+function ss(k,v){try{if(v===undefined){var x=sessionStorage.getItem(k);sessionStorage.removeItem(k);return x;}sessionStorage.setItem(k,v);}catch(e){}return null;}
+var ui={flash:ss('tpt-flash'),msg:null,msgKind:'info',confirm:false,saving:false,readOnly:false,sample:false,anim:true,filter:null,focus:null,asOf:PERIODS[PERIODS.length-1].id,recPer:null,calc:{pid:sel.pid,scores:[3,3,3,3,3]}};
+
+function spark(list){
+  var W=240,H=46,pad=6;
+  function y(v){return H-pad-(v-1)/4*(H-2*pad);}
+  var s='<svg class="spark" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Score trend">';
+  s+='<line x1="0" x2="'+W+'" y1="'+y(4.2)+'" y2="'+y(4.2)+'" stroke="var(--line)" stroke-dasharray="3 3"/><line x1="0" x2="'+W+'" y1="'+y(3)+'" y2="'+y(3)+'" stroke="var(--line)" stroke-dasharray="3 3"/>';
+  if(list.length){
+    var n=list.length,pts=list.map(function(r,i){return [n===1?W/2:pad+i*(W-2*pad)/(n-1),y(r.s)];});
+    if(n>1)s+='<polyline fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" points="'+pts.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' ')+'"/>';
+    var l=pts[n-1];s+='<circle cx="'+l[0].toFixed(1)+'" cy="'+l[1].toFixed(1)+'" r="3.5" fill="var(--accent)"/>';
+  }
+  return s+'</svg>';
+}
+
+var RC=263.9;
+function ring(s,t,size,id){
+  var off=(RC*(1-(s==null?0:s/5))).toFixed(1);
+  return '<svg class="ring"'+(id?' id="'+id+'"':'')+' viewBox="0 0 100 100" width="'+size+'" height="'+size+'" role="img" aria-label="Score '+fmt(s)+' out of 5"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--surface-2)" stroke-width="9"/><circle class="ringv rc-'+(t||'N')+'" cx="50" cy="50" r="42" fill="none" stroke-width="9" stroke-linecap="round" stroke-dasharray="'+RC+'" style="stroke-dashoffset:'+off+'" transform="rotate(-90 50 50)"/><text class="ringt" x="50" y="51" text-anchor="middle" dominant-baseline="central">'+fmt(s)+'</text></svg>';
+}
+function setRing(id,s,t){
+  var el=document.getElementById(id);if(!el||!el.querySelector)return;
+  var c=el.querySelector('.ringv'),tx=el.querySelector('.ringt');if(!c||!tx)return;
+  c.style.strokeDashoffset=(RC*(1-(s==null?0:s/5))).toFixed(1);c.setAttribute('class','ringv rc-'+(t||'N'));tx.textContent=fmt(s);
+}
+function donut(cnt,rated,total){
+  var s='<svg class="ring" viewBox="0 0 100 100" width="92" height="92" role="img" aria-label="'+rated+' of '+total+' people rated"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--surface-2)" stroke-width="11"/>',start=0;
+  if(rated)['A','B','C'].forEach(function(t){var len=cnt[t]/rated*RC;if(len>0)s+='<circle class="rc-'+t+'" cx="50" cy="50" r="42" fill="none" stroke-width="11" stroke-dasharray="'+Math.max(len-2,1).toFixed(1)+' '+(RC-Math.max(len-2,1)).toFixed(1)+'" stroke-dashoffset="'+(-start).toFixed(1)+'" transform="rotate(-90 50 50)"/>';start+=len;});
+  return s+'<text class="ringt" x="50" y="46" text-anchor="middle" dominant-baseline="central">'+rated+'/'+total+'</text><text x="50" y="64" text-anchor="middle" font-size="11" fill="var(--muted)">rated</text></svg>';
+}
+function avatar(p,t){var w=p.name.replace(/^Ar\.\s*/,'').split(' ');return '<span class="av'+(t?' t-'+t:'')+'" aria-hidden="true">'+esc(w[0].charAt(0)+(w.length>1?w[w.length-1].charAt(0):''))+'</span>';}
+var SAMPLE={anusha:[4,4,4,3,4],charan:[4,4,3,4,4],rohini:[5,4,4,5,4],jagan:[3,4,3,4,3],bharath:[4,4,3,4,3],shoaib:[3,4,3,3,4],harshitha:[4,4,4,3,4],leena:[4,3,4,4,3],sushma:[4,4,3,4,4]};
+function sampleEntry(per,p){
+  var idx=PERIODS.indexOf(per),sc=SAMPLE[p.id].slice();
+  if(idx>0){var j=idx%5;sc[j]=Math.min(5,sc[j]+1);}
+  return{scores:sc,ach:'Sample remark. Real achievements will show here.',app:'Sample remark. Real appreciations will show here.',draw:'Sample remark. Real drawbacks will show here.',att:idx?{work:24,present:23,leave:1,late:1}:{work:280,present:268,leave:12,late:9},locked:true,lockedAt:null};
+}
+function ent(per,p){return ui.sample?sampleEntry(per,p):entry(per.id,p.id);}
+function anyLocked(){for(var k in STATE.entries)if(STATE.entries[k].locked)return true;return false;}
+function countUp(){
+  if(!root.querySelectorAll||!window.requestAnimationFrame)return;
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  Array.prototype.forEach.call(root.querySelectorAll('[data-count]'),function(el){
+    var to=parseFloat(el.getAttribute('data-count'));if(!(to>0))return;var t0=null;
+    function step(ts){if(t0==null)t0=ts;var k=Math.min(1,(ts-t0)/700);el.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step);}
+    requestAnimationFrame(step);
+  });
+}
+function asOfIdx(){for(var i=0;i<PERIODS.length;i++)if(PERIODS[i].id===ui.asOf)return i;return PERIODS.length-1;}
+function standing(){
+  var lim=asOfIdx();
+  return PEOPLE.map(function(p){var l=lockedList(p,lim);var last=l.length?l[l.length-1]:null;var avg=l.length?l.reduce(function(a,r){return a+r.s;},0)/l.length:null;return{p:p,list:l,last:last,avg:avg,tier:last?tierOf(last.s):null};});
+}
+function bars(p,e){
+  return '<div class="bars">'+p.aspects.map(function(a,i){var v=e.scores[i]||0;return '<div class="bar"><span>'+esc(a[0])+' <small>'+a[1]+'%</small></span><span class="bt"><span style="width:'+(v/5*100)+'%"></span></span><span class="bv">'+(v||'–')+'</span></div>';}).join('')+'</div>';
+}
+function firstName(n){return n.replace(/^Ar\.\s*/,'').split(' ')[0];}
+function vDashboard(){
+  var rows=standing(),lim=asOfIdx(),latest=lim===PERIODS.length-1;
+  var cnt={A:0,B:0,C:0},rated=0;rows.forEach(function(r){if(r.tier){cnt[r.tier]++;rated++;}});
+  var h='<section class="card"><div class="row between"><div><h2>Where the team stands</h2><p class="sub">'+(latest?'As on '+esc(dateStr(TODAY)):'As it stood after '+esc(PERIODS[lim].label))+' · from each person\'s latest locked rating</p></div>'+donut(cnt,rated,PEOPLE.length)+'</div><div class="chips" role="group" aria-label="Show standing up to"><span class="label">Show standing up to</span>'+PERIODS.map(function(per,i){return '<button class="chip" data-act="asof" data-per="'+per.id+'" aria-pressed="'+(i===lim)+'">'+esc(per.label)+'</button>';}).join('')+'</div>';
+  h+='<div class="mixbar" aria-hidden="true">'+['A','B','C'].map(function(t){return rated?'<span class="seg-'+t+'" style="width:'+(cnt[t]/rated*100)+'%"></span>':'';}).join('')+'</div>';
+  h+='<div class="grid g4">'+['A','B','C'].map(function(t){return '<button class="stat chipbtn" data-act="filter" data-t="'+t+'" aria-pressed="'+(ui.filter===t)+'">'+pill(t,TIER[t].name+'s')+'<span class="num"><span data-count="'+cnt[t]+'">'+cnt[t]+'</span> <small>'+(rated?Math.round(cnt[t]/rated*100)+'% of rated':'none rated')+'</small></span><span class="label">Target '+TIER[t].target+' · '+esc(TIER[t].action)+'</span></button>';}).join('');
+  h+='<button class="stat chipbtn" data-act="filter" data-t="N" aria-pressed="'+(ui.filter==='N')+'">'+pill('N','Not rated yet')+'<span class="num">'+(PEOPLE.length-rated)+' <small>of '+PEOPLE.length+'</small></span><span class="label">No locked rating so far</span></button></div>';
+  var marked=rows.filter(function(r){return r.last;}).sort(function(a,b){return b.last.s-a.last.s;});
+  h+='<div class="scale"><div class="zones"><span class="z t-C" style="width:50%">C · under 3.0</span><span class="z t-B" style="width:30%">B · 3.0–4.19</span><span class="z t-A" style="width:20%">A · 4.2+</span></div>';
+  if(marked.length)h+='<div class="marks" style="height:'+(marked.length*30)+'px">'+marked.map(function(r,i){var x=(r.last.s-1)/4*100;return '<button class="mark t-'+r.tier+'" data-act="focus" data-pid="'+r.p.id+'" aria-pressed="'+(ui.focus===r.p.id)+'" style="left:'+x.toFixed(1)+'%;top:'+(i*30)+'px;transform:translateX(-'+x.toFixed(1)+'%)">'+esc(firstName(r.p.name))+' '+fmt(r.last.s)+'</button>';}).join('')+'</div>';
+  else h+='<p class="sub">Each person appears on this scale at their score once a rating is locked.</p>';
+  h+='</div><p class="sub">Select a category to filter the cards below. Select a name to open that person\'s detail.</p></section>';
+
+  h+='<section class="card"><div class="row between"><h2>Team map</h2><span class="sub">Solid border: direct report · dashed border: dotted-line report</span></div><div class="map"><div class="mnode">Management<small>Venkat sir and Jaipal sir</small></div><div class="stem"></div><div class="mnode head">'+esc(HEAD)+'<small>AGM, Operations &amp; Strategy</small></div><div class="stem"></div><div class="mrow">';
+  h+=rows.filter(function(r){return !r.p.lead;}).map(function(r){var p=r.p,subs=rows.filter(function(x){return x.p.lead===p.id;});return '<div class="mcol"><button class="mnode '+(r.tier?'t-'+r.tier:'')+(p.line.indexOf('Dotted')===0?' dot':'')+'" data-act="focus" data-pid="'+p.id+'" aria-pressed="'+(ui.focus===p.id)+'">'+esc(p.name)+'<small>'+(r.last?fmt(r.last.s)+' · '+TIER[r.tier].name:'Not rated yet')+'</small></button>'+(subs.length?'<div class="subs">'+subs.map(function(s){return '<button class="mnode sub '+(s.tier?'t-'+s.tier:'')+(s.p.dot?' dot':'')+'" data-act="focus" data-pid="'+s.p.id+'" aria-pressed="'+(ui.focus===s.p.id)+'">'+esc(s.p.name)+'<small>'+esc(s.p.role)+' · '+(s.last?fmt(s.last.s)+' · '+TIER[s.tier].name:'Not rated yet')+'</small></button>';}).join('')+'</div>':'')+'</div>';}).join('')+'</div></div>';
+  if(ui.focus){
+    var f=rows.filter(function(r){return r.p.id===ui.focus;})[0];
+    if(f){
+      h+='<div class="detail"><div class="row between"><div><h3>'+esc(f.p.name)+'</h3><p class="sub">'+esc(f.p.role)+'</p></div><span class="row">'+(f.last?'<span class="sub">'+pct(f.last.s)+' · '+esc(f.last.per.label)+'</span>'+pill(f.tier,TIER[f.tier].name)+ring(f.last.s,f.tier,64):pill('N','Not rated yet'))+'</span></div>';
+      if(f.last)h+='<p class="banner info">Leadership action: '+esc(TIER[f.tier].action)+'.</p>'+bars(f.p,f.last.e)+notesBlock(f.last.e)+'<p class="sub">'+esc(attLine(f.last.e.att))+'</p>';
+      else h+='<p class="sub">No locked rating up to '+esc(PERIODS[lim].label)+'. Scores, remarks and attendance show here after the first one is locked.</p>';
+      h+='<div class="row"><button class="btn primary" data-act="open-rate" data-pid="'+f.p.id+'" data-per="'+PERIODS[PERIODS.length-1].id+'">Rate</button><button class="btn" data-act="open-rec" data-pid="'+f.p.id+'">Full record</button><button class="btn" data-act="focus" data-pid="'+f.p.id+'">Close</button></div></div>';
+    }
+  }
+  h+='</section>';
+
+  var shown=rows.filter(function(r){return !ui.filter||(ui.filter==='N'?!r.tier:r.tier===ui.filter);});
+  if(ui.filter)h+='<p class="banner info row between"><span>Showing '+(ui.filter==='N'?'people not rated yet':TIER[ui.filter].name+'s')+': '+shown.length+' of '+rows.length+'.</span><button class="linkbtn" data-act="filter" data-t="'+ui.filter+'">Show everyone</button></p>';
+  h+='<h2 class="sec">Team members</h2><section class="grid pgrid">'+shown.map(function(r){
+    var p=r.p,cur=entry(PERIODS[PERIODS.length-1].id,p.id),ap=r.last?attPct(r.last.e.att):null;
+    var c='<article class="card pcard"><div class="row between"><div class="row" style="flex-wrap:nowrap;min-width:0">'+avatar(p,r.tier)+'<div style="min-width:0"><h3>'+esc(p.name)+'</h3><p class="sub">'+esc(p.role)+'</p></div></div><span class="row" style="flex:none">'+(ui.sample?pill('W','Sample'):'')+(r.tier?pill(r.tier,TIER[r.tier].name):pill('N','Not rated'))+'</span></div>';
+    c+='<div class="grid" style="grid-template-columns:repeat(3,1fr);align-items:center"><div class="stat">'+ring(r.last?r.last.s:null,r.tier,78)+'<span class="label">'+(r.last?esc(r.last.per.label)+' · '+pct(r.last.s):'No locked rating')+'</span></div>';
+    c+='<div class="stat"><span class="label">Average</span><span class="num">'+fmt(r.avg)+'</span><span class="label">'+r.list.length+' locked period'+(r.list.length===1?'':'s')+'</span></div>';
+    c+='<div class="stat"><span class="label">Attendance</span><span class="num">'+(ap==null?'–':ap+'%')+'</span><span class="label">'+(r.last&&ap!=null?esc(r.last.per.label):'Not recorded')+'</span></div></div>';
+    c+=spark(r.list);
+    c+='<div class="row between"><span class="sub">'+esc(p.line)+' · '+(r.tier?'Action: '+esc(TIER[r.tier].action):'Action follows the first rating')+'</span><span class="row"><button class="btn" data-act="open-rec" data-pid="'+p.id+'">Record</button>'+(cur&&cur.locked?'':'<button class="btn primary" data-act="open-rate" data-pid="'+p.id+'" data-per="'+PERIODS[PERIODS.length-1].id+'">Rate</button>')+'</span></div></article>';
+    return c;}).join('')+'</section>';
+  var todo=[];PERIODS.forEach(function(per){PEOPLE.forEach(function(p){var e=entry(per.id,p.id);if(!e||!e.locked)todo.push({per:per,p:p,draft:!!e});});});
+  function openList(title,sub,items,showPer){
+    var s='<section class="card"><div><h2>'+title+'</h2><p class="sub">'+sub+'</p></div>';
+    if(!items.length)return s+'<p class="sub">All rated and locked.</p></section>';
+    return s+'<div class="todo">'+items.map(function(t){return '<div class="row between"><span>'+(showPer?esc(t.per.label)+' · ':'')+esc(t.p.name)+'</span><span class="row">'+pill(t.draft?'W':'N',t.draft?'Draft saved':'Not started')+'<button class="btn" data-act="open-rate" data-pid="'+t.p.id+'" data-per="'+t.per.id+'">Open</button></span></div>';}).join('')+'</div></section>';
+  }
+  h+='<div class="grid g2" style="align-items:start">'+openList('Yearly rating still open','2026 (Jan–Nov), one rating per person',todo.filter(function(t){return t.per.id==='2026-ytd';}),false)+openList('Monthly ratings still open','Dec 2026 onwards, month by month',todo.filter(function(t){return t.per.id!=='2026-ytd';}),true)+'</div>';
+  return h;
+}
+
+function opts(list,cur){return list.map(function(o){return '<option value="'+o.id+'"'+(o.id===cur?' selected':'')+'>'+esc(o.label||o.name)+'</option>';}).join('');}
+function pickers(withPeriod){
+  return '<div class="grid g2">'+(withPeriod?'<div class="field"><label for="sel-per">Period</label><select id="sel-per">'+opts(PERIODS,sel.per)+'</select></div>':'')+'<div class="field"><label for="sel-pid">Team member</label><select id="sel-pid">'+opts(PEOPLE,sel.pid)+'</select></div></div>';
+}
+function notesBlock(e){
+  function b(t,v){return '<div><span class="label">'+t+'</span><p>'+(v?esc(v):'<span class="sub">Nothing recorded</span>')+'</p></div>';}
+  return '<div class="notes grid g3">'+b('Key achievements',e.ach)+b('Appreciations',e.app)+b('Drawbacks and flaws',e.draw)+'</div>';
+}
+function attLine(a){
+  if(!a||(a.work==null&&a.present==null&&a.leave==null&&a.late==null))return 'Attendance not recorded';
+  var p=attPct(a),parts=[];
+  if(a.present!=null&&a.work!=null)parts.push(a.present+' of '+a.work+' working days present'+(p!=null?' ('+p+'%)':''));
+  if(a.leave!=null)parts.push(a.leave+' leave day'+(a.leave===1?'':'s'));
+  if(a.late!=null)parts.push(a.late+' late arrival'+(a.late===1?'':'s'));
+  return parts.join(' · ')||'Attendance not recorded';
+}
+function scoreTable(p,e){
+  var s=weighted(p,e.scores);
+  return '<div class="tablewrap"><table><thead><tr><th>Aspect</th><th class="n">Weight</th><th class="n">Score</th><th class="n">Weighted</th></tr></thead><tbody>'+p.aspects.map(function(a,i){var v=e.scores&&e.scores[i];return '<tr><td>'+esc(a[0])+'</td><td class="n">'+a[1]+'%</td><td class="n">'+(v||'–')+'</td><td class="n">'+(v?(v*a[1]/100).toFixed(2):'–')+'</td></tr>';}).join('')+'<tr><td><b>Weighted score</b></td><td class="n">100%</td><td class="n"></td><td class="n"><b>'+fmt(s)+'</b></td></tr></tbody></table></div>';
+}
+
+function vRate(){
+  var p=person(sel.pid),per=period(sel.per),e=entry(per.id,p.id);
+  var h='<section class="card">'+pickers(true)+'</section>';
+  if(e&&e.locked){
+    var s=weighted(p,e.scores),t=tierOf(s);
+    h+='<section class="card"><div class="row between"><div><h2>'+esc(p.name)+' · '+esc(per.label)+'</h2><p class="sub">Locked'+(e.lockedAt?' on '+esc(dateStr(new Date(e.lockedAt))):'')+'. This rating can no longer be changed.</p></div><span class="row"><span class="num">'+fmt(s)+' <small>'+pct(s)+'</small></span>'+pill(t,TIER[t].name)+'</span></div>';
+    h+='<p class="banner info">Leadership action: '+esc(TIER[t].action)+'.</p>'+scoreTable(p,e)+notesBlock(e)+'<p class="sub">'+esc(attLine(e.att))+'</p></section>';
+    return h;
+  }
+  e=e||{scores:[],att:{}};var a=e.att||{};
+  h+='<form class="card" id="rate-form" novalidate><div class="row between"><div><h2>'+esc(p.name)+' · '+esc(per.label)+'</h2><p class="sub">'+esc(p.role)+'</p></div><span class="row">'+(p.draft?pill('W','Draft aspects'):'')+ring(null,null,64,'live-ring')+'<span id="live-tier">'+pill('N','Score all five')+'</span></span></div>';
+  if(ui.readOnly)h+='<p class="banner warn">You can view this tracker but not save to it. Ask the owner for edit access.</p>';
+  h+=p.aspects.map(function(x,i){
+    var r='<div class="aspect"><div class="row between"><span class="lab"><b>'+esc(x[0])+'</b></span><span class="sub">Weight '+x[1]+'% · <span id="c-'+i+'">not scored</span></span></div><div class="seg" role="radiogroup" aria-label="'+esc(x[0])+' score">';
+    for(var v=1;v<=5;v++)r+='<label for="s'+i+'-'+v+'"><input type="radio" id="s'+i+'-'+v+'" name="s'+i+'" value="'+v+'"'+(e.scores&&e.scores[i]===v?' checked':'')+'>'+v+'</label>';
+    return r+'</div><div class="bench">'+[[5,x[2]],[3,x[3]],[1,x[4]]].map(function(b){return '<button type="button" class="benchbtn" data-act="bench" data-i="'+i+'" data-v="'+b[0]+'"><b>'+b[0]+'</b> '+esc(b[1])+'</button>';}).join('')+'</div></div>';}).join('');
+  h+='<div class="aspect"><div class="grid g3"><div class="field"><label for="f-ach">Key achievements</label><textarea id="f-ach">'+esc(e.ach)+'</textarea></div><div class="field"><label for="f-app">Appreciations</label><textarea id="f-app">'+esc(e.app)+'</textarea></div><div class="field"><label for="f-draw">Drawbacks and flaws</label><textarea id="f-draw">'+esc(e.draw)+'</textarea></div></div></div>';
+  function nf(id,lab,v){return '<div class="field"><label for="'+id+'">'+lab+'</label><input type="number" id="'+id+'" min="0" step="0.5" inputmode="decimal" value="'+(v==null?'':esc(v))+'"></div>';}
+  h+='<div class="aspect"><span class="lab"><b>Attendance</b> <span class="sub">for '+esc(per.label)+' · <span id="att-live">enter working days and days present</span></span></span><div class="grid g4">'+nf('f-work','Working days',a.work)+nf('f-present','Days present',a.present)+nf('f-leave','Leave days',a.leave)+nf('f-late','Late arrivals',a.late)+'</div></div>';
+  if(ui.msg)h+='<p class="banner '+ui.msgKind+'" role="status">'+esc(ui.msg)+'</p>';
+  if(ui.confirm)h+='<div class="banner warn row between"><span>Lock '+esc(p.name)+'\'s rating for '+esc(per.label)+'? It cannot be edited or redone afterwards.</span><span class="row"><button type="button" class="btn" data-act="cancel-lock">Go back</button><button type="button" class="btn danger" data-act="do-lock"'+(ui.saving?' disabled':'')+'>'+(ui.saving?'Locking…':'Lock rating')+'</button></span></div>';
+  else h+='<div class="row between"><span class="sub">A draft stays editable. Locking is final.</span><span class="row"><button type="button" class="btn" data-act="save-draft"'+(ui.saving?' disabled':'')+'>'+(ui.saving?'Saving…':'Save draft')+'</button><button type="button" class="btn primary" data-act="ask-lock"'+(ui.saving?' disabled':'')+'>Submit and lock</button></span></div>';
+  return h+'</form>';
+}
+
+function trend(list,selId){
+  var W=600,H=160,L=34,R=16,T=10,B=28;
+  function y(v){return H-B-(v-1)/4*(H-T-B);}
+  var s='<svg class="trend" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Weighted score by period">';
+  [['a',4.2,5],['b',3,4.2],['c',1,3]].forEach(function(z){s+='<rect x="'+L+'" y="'+y(z[2])+'" width="'+(W-L-R)+'" height="'+(y(z[1])-y(z[2]))+'" fill="var(--'+z[0]+'-bg)" opacity=".55"/>';});
+  [[5,'5.0'],[4.2,'4.2'],[3,'3.0'],[1,'1.0']].forEach(function(g){s+='<text x="'+(L-6)+'" y="'+(y(g[0])+4)+'" text-anchor="end" font-size="11" fill="var(--muted)">'+g[1]+'</text>';});
+  var n=list.length,pts=list.map(function(r,i){return [n===1?(L+W-R)/2:L+14+i*(W-L-R-28)/(n-1),y(r.s)];});
+  if(n>1)s+='<polyline fill="none" stroke="var(--accent)" stroke-width="2" points="'+pts.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' ')+'"/>';
+  list.forEach(function(r,i){
+    var on=r.per.id===selId;
+    s+='<circle data-act="pick-per" data-per="'+r.per.id+'" cx="'+pts[i][0].toFixed(1)+'" cy="'+pts[i][1].toFixed(1)+'" r="'+(on?8:6)+'" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"><title>'+esc(r.per.label)+': '+fmt(r.s)+'</title></circle>';
+    if(n<=8||i===0||i===n-1||on)s+='<text x="'+pts[i][0].toFixed(1)+'" y="'+(H-8)+'" text-anchor="'+(n>1&&i===0?'start':(n>1&&i===n-1?'end':'middle'))+'" font-size="11" fill="var(--muted)">'+esc(r.per.id==='2026-ytd'?'2026 Jan–Nov':r.per.label)+'</text>';
+  });
+  return s+'</svg>';
+}
+function csvCell(v){v=v==null?'':String(v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}
+function buildCsv(){
+  var head=['Period','Team member','Role','Status','Weighted score','Percent','Category','Aspect 1','Score 1','Aspect 2','Score 2','Aspect 3','Score 3','Aspect 4','Score 4','Aspect 5','Score 5','Key achievements','Appreciations','Drawbacks and flaws','Working days','Days present','Leave days','Late arrivals','Attendance percent','Locked on'];
+  var rows=[head.map(csvCell).join(',')];
+  PERIODS.forEach(function(per){PEOPLE.forEach(function(p){
+    var e=entry(per.id,p.id);if(!e)return;
+    var s=e.locked?weighted(p,e.scores):null,t=tierOf(s),a=e.att||{},ap=attPct(a);
+    var r=[per.label,p.name,p.role,e.locked?'Locked':'Draft',s==null?'':s.toFixed(2),s==null?'':Math.round(s/5*100),t?TIER[t].name:''];
+    p.aspects.forEach(function(x,i){r.push(x[0],e.scores&&e.scores[i]||'');});
+    r.push(e.ach,e.app,e.draw,a.work,a.present,a.leave,a.late,ap==null?'':ap,e.lockedAt?e.lockedAt.slice(0,10):'');
+    rows.push(r.map(csvCell).join(','));
+  });});
+  return rows.length>1?'\ufeff'+rows.join('\r\n'):null;
+}
+function doExport(){
+  var data=buildCsv();
+  if(!data){ui.flash='Nothing to download yet. Save or lock a rating first.';render();return;}
+  var use=Promise.resolve({save:function(o){dl(o.filename,o.data,'text/csv');return Promise.resolve();}});
+  use.then(function(d){if(!d)throw{code:'unavailable'};return d.save({filename:'team-performance-records.csv',data:data});})
+  .then(function(){ui.flash='Records downloaded.';render();})
+  .catch(function(e){var c=e&&e.code||'';if(c==='declined')return;ui.flash=c==='host_unavailable'?'This app cannot save files. Open the tracker in a browser to download.':'Download is not available in this view. Open the tracker on its own page and try again.';render();});
+}
+function vRecords(){
+  var p=person(sel.pid),h='<section class="card">'+pickers(false)+'<div class="row between"><span class="sub">Download every saved rating, remark and attendance entry for the whole team as a spreadsheet file.</span><button class="btn" data-act="export">Download all records (CSV)</button></div><div class="row between"><span class="sub">Ratings are stored in this browser on this device only. Download a backup after each rating session; restore it here if the browser data is ever cleared.</span><span class="row"><button class="btn" data-act="backup">Download backup</button><label class="btn" for="restore-file">Restore backup<input type="file" id="restore-file" accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label></span></div>'+(ui.restore?'<div class="banner warn row between"><span>Replace everything saved in this browser with the backup ('+Object.keys(ui.restore.entries).length+' entries)? This cannot be undone.</span><span class="row"><button class="btn" data-act="restore-cancel">Cancel</button><button class="btn danger" data-act="restore-do">Replace with backup</button></span></div>':'')+'</section>';
+  var l=lockedList(p),cur=null;
+  l.forEach(function(r){if(r.per.id===ui.recPer)cur=r;});
+  if(!cur&&l.length)cur=l[l.length-1];
+  h+='<section class="card"><div class="row between"><div><h2>'+esc(p.name)+'</h2><p class="sub">'+esc(p.role)+' · '+esc(p.lead?p.line:p.line+' to '+HEAD)+'</p></div><span class="sub">'+l.length+' locked period'+(l.length===1?'':'s')+'</span></div>';
+  if(l.length)h+=trend(l,cur.per.id)+'<p class="sub">Select a point or a period below to see its detail.</p>';
+  h+='<div class="tablewrap"><table><thead><tr><th>Period</th><th class="n">Score</th><th class="n">%</th><th>Category</th><th>Attendance</th><th>Status</th></tr></thead><tbody>'+PERIODS.slice().reverse().map(function(per){
+    var e=ent(per,p),lk=e&&e.locked,s=lk?weighted(p,e.scores):null,t=tierOf(s),ap=e?attPct(e.att):null;
+    return '<tr'+(cur&&cur.per.id===per.id?' class="selrow"':'')+'><td>'+(lk?'<button class="linkbtn" data-act="pick-per" data-per="'+per.id+'">'+esc(per.label)+'</button>':esc(per.label))+'</td><td class="n">'+fmt(s)+'</td><td class="n">'+(pct(s)||'–')+'</td><td>'+(t?pill(t,TIER[t].name):'–')+'</td><td>'+(ap==null?'–':ap+'%')+'</td><td>'+(lk?pill('N','Locked'):(e?pill('W','Draft'):pill('N','Not started'))+' <button class="linkbtn" data-act="open-rate" data-pid="'+p.id+'" data-per="'+per.id+'">Rate</button>')+'</td></tr>';}).join('')+'</tbody></table></div></section>';
+  if(cur){
+    var t=tierOf(cur.s);
+    h+='<section class="card"><div class="row between"><h3>'+esc(cur.per.label)+'</h3><span class="row"><span class="sub">'+pct(cur.s)+'</span>'+pill(t,TIER[t].name)+ring(cur.s,t,64)+'</span></div><p class="banner info">Leadership action: '+esc(TIER[t].action)+'.</p>'+bars(p,cur.e)+scoreTable(p,cur.e)+notesBlock(cur.e)+'<p class="sub">'+esc(attLine(cur.e.att))+'</p></section>';
+  }else h+='<p class="banner info">No locked ratings for '+esc(p.name)+' yet. Achievements, appreciations, drawbacks and attendance appear here once a period is locked.</p>';
+  return h;
+}
+
+function vCalc(){
+  var p=person(ui.calc.pid);
+  var h='<section class="card"><div class="row between"><div><h2>Try a score</h2><p class="sub">Move the sliders to see how the weights turn into a category. Nothing here is saved.</p></div><span class="row">'+ring(null,null,64,'calc-ring')+'<span id="calc-tier"></span></span></div>';
+  h+='<div class="field" style="max-width:340px"><label for="calc-pid">Role</label><select id="calc-pid">'+opts(PEOPLE,p.id)+'</select></div>';
+  h+=p.aspects.map(function(a,i){return '<div class="calcrow"><label for="calc-'+i+'">'+esc(a[0])+' <span class="sub">'+a[1]+'%</span></label><input type="range" id="calc-'+i+'" min="1" max="5" step="1" value="'+ui.calc.scores[i]+'"><output id="calc-o-'+i+'" for="calc-'+i+'"></output></div>';}).join('');
+  return h+'<p class="banner info" id="calc-action"></p></section>';
+}
+function calcLive(){
+  if(!document.getElementById('calc-0'))return;
+  var p=person(ui.calc.pid);
+  for(var i=0;i<5;i++){var v=parseInt(document.getElementById('calc-'+i).value,10);ui.calc.scores[i]=v;document.getElementById('calc-o-'+i).textContent=v+' → '+(v*p.aspects[i][1]/100).toFixed(2);}
+  var s=weighted(p,ui.calc.scores),t=tierOf(s);
+  setRing('calc-ring',s,t);
+  document.getElementById('calc-tier').innerHTML=pill(t,TIER[t].name+' · '+pct(s));
+  document.getElementById('calc-action').textContent='Leadership action at this score: '+TIER[t].action+'.';
+}
+function vFramework(){
+  var h=vCalc()+'<section class="card"><h2>Rating scale</h2><div class="tablewrap"><table><thead><tr><th class="n">Score</th><th>Category match</th><th>Behaviour</th></tr></thead><tbody>'+SCALE.map(function(r){return '<tr><td class="n"><b>'+r[0]+'</b></td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td></tr>';}).join('')+'</tbody></table></div></section>';
+  h+='<section class="card"><h2>Final score and leadership action</h2><div class="tablewrap"><table><thead><tr><th>Weighted score</th><th>Percentage</th><th>Category</th><th>Team target</th><th>Action</th></tr></thead><tbody><tr><td>4.20 – 5.00</td><td>84% – 100%</td><td>'+pill('A','A player')+'</td><td>20–30%</td><td>Empower them: grant autonomy, stretch roles</td></tr><tr><td>3.00 – 4.19</td><td>60% – 83%</td><td>'+pill('B','B player')+'</td><td>60–70%</td><td>Develop them: coach to build initiative</td></tr><tr><td>Below 3.00</td><td>Below 60%</td><td>'+pill('C','C player')+'</td><td>≤10%</td><td>Fix quickly or move out</td></tr></tbody></table></div><p class="sub">Each aspect score (1–5) is multiplied by its weight and the results are added.</p></section>';
+  h+=PEOPLE.map(function(p){return '<section class="card"><div><h2>'+esc(p.name)+(p.draft?' '+pill('W','Draft aspects, not from the framework document'):'')+'</h2><p class="sub">'+esc(p.role)+' · '+esc(p.lead?p.line:p.line+' to '+HEAD)+'</p></div><div class="tablewrap"><table><thead><tr><th>Aspect</th><th class="n">Weight</th><th>5</th><th>3</th><th>1</th></tr></thead><tbody>'+p.aspects.map(function(a){return '<tr><td><b>'+esc(a[0])+'</b></td><td class="n">'+a[1]+'%</td><td>'+esc(a[2])+'</td><td>'+esc(a[3])+'</td><td>'+esc(a[4])+'</td></tr>';}).join('')+'</tbody></table></div></section>';}).join('');
+  return h;
+}
+
+var root=document.getElementById('root');
+function render(){
+  var v=view(),names={dashboard:'Dashboard',rate:'Rate',records:'Records',framework:'Framework'};
+  var anim=ui.anim;ui.anim=false;
+  var h='<div class="wrap'+(anim?' anim':'')+'"><header class="top"><div><h1>Team Performance Tracker</h1><p class="sub">Operations & Strategy · Head: '+esc(HEAD)+' · Monthly A / B / C evaluation</p></div><span class="sub">'+esc(dateStr(TODAY))+'</span></header>';
+  h+='<nav class="tabs" aria-label="Sections">'+VIEWS.map(function(k){return '<button class="tab" data-act="nav" data-view="'+k+'"'+(k===v?' aria-current="page"':'')+'>'+names[k]+'</button>';}).join('')+'</nav>';
+  if(ui.flash)h+='<p class="banner ok" role="status">'+esc(ui.flash)+'</p>';
+  if(ui.sample&&(v==='dashboard'||v==='records'))h+='<p class="banner warn row between"><span>Sample preview. These scores are made up to show how the tracker looks. No real ratings are shown, and nothing here is saved.</span><button class="btn" data-act="sample">Turn off sample</button></p>';
+  if(!STORE_OK)h+='<p class="banner err">This browser is blocking storage for this page, so ratings cannot be saved. Leave private browsing or allow site data, then reload.</p>';
+  else if(v==='dashboard'&&!ui.sample)h+='<p class="banner info">Ratings are saved in this browser on this device only. Use Records to download a backup.</p>';
+  if(ui.sample){}
+  else if(!anyLocked()&&v!=='rate'&&v!=='framework')h+='<p class="banner info row between"><span>No ratings are locked yet, so the charts are empty.</span><button class="btn primary" data-act="sample">Preview with sample data</button></p>';
+  h+=(v==='rate'?vRate():v==='records'?vRecords():v==='framework'?vFramework():vDashboard())+'</div>';
+  root.innerHTML=h;
+  if(v==='rate')live();
+  if(v==='framework')calcLive();
+  if(anim)countUp();
+}
+function readForm(){
+  var p=person(sel.pid),scores=[];
+  for(var i=0;i<5;i++){var c=document.querySelector('input[name="s'+i+'"]:checked');scores.push(c?parseInt(c.value,10):null);}
+  function t(id){var el=document.getElementById(id);return el?el.value.trim():'';}
+  function n(id){var el=document.getElementById(id);if(!el||el.value==='')return null;var x=parseFloat(el.value);return isFinite(x)&&x>=0?x:null;}
+  return{p:p,scores:scores,ach:t('f-ach'),app:t('f-app'),draw:t('f-draw'),att:{work:n('f-work'),present:n('f-present'),leave:n('f-leave'),late:n('f-late')}};
+}
+function live(){
+  if(!document.getElementById('rate-form'))return;
+  var f=readForm(),s=weighted(f.p,f.scores),t=tierOf(s);
+  setRing('live-ring',s,t);
+  document.getElementById('live-tier').innerHTML=t?pill(t,TIER[t].name+' · '+pct(s)):pill('N','Score all five');
+  for(var i=0;i<5;i++){var v=f.scores[i];document.getElementById('c-'+i).textContent=v?'adds '+(v*f.p.aspects[i][1]/100).toFixed(2):'not scored';}
+  var ap=attPct(f.att);document.getElementById('att-live').textContent=ap==null?'enter working days and days present':ap+'% present';
+}
+function buildDoc(st){
+  var css=document.getElementById('css').textContent,app=document.getElementById('app').textContent;
+  var json=JSON.stringify(st).replace(/</g,'\\u003c');
+  var o='<',sc='script';
+  return o+'!DOCTYPE html>\n'+o+'html lang="en">'+o+'head>'+o+'meta charset="utf-8">'+o+'meta name="viewport" content="width=device-width, initial-scale=1">'+o+'title>Team Performance Tracker'+o+'/title>'+o+'link rel="preconnect" href="https://fonts.googleapis.com">'+o+'link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'+o+'link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">'+o+'style id="css">'+css+o+'/style>'+o+'/head>'+o+'body>'+o+'div id="root">'+o+'/div>'+o+sc+' id="state" type="application/json">'+json+o+'/'+sc+'>'+o+sc+' id="app">'+app+o+'/'+sc+'>'+o+'/body>'+o+'/html>';
+}
+function say(m,k){ui.msg=m;ui.msgKind=k||'info';}
+function keepForm(f){
+  /* keep what was typed across a re-render without saving it */
+  var k=key(sel.per,sel.pid),old=STATE.entries[k];
+  STATE.entries[k]={scores:f.scores,ach:f.ach,app:f.app,draw:f.draw,att:f.att,locked:false,savedAt:old&&old.savedAt||null};
+}
+function save(lock){
+  var f=readForm(),k=key(sel.per,sel.pid),cur=STATE.entries[k];
+  if(cur&&cur.locked){say('This rating is already locked.','err');ui.confirm=false;render();return;}
+  if(f.att.work!=null&&f.att.present!=null&&f.att.present>f.att.work){keepForm(f);say('Days present cannot be more than working days.','err');ui.confirm=false;render();return;}
+  if(lock&&weighted(f.p,f.scores)==null){keepForm(f);say('Score all five aspects before locking.','err');ui.confirm=false;render();return;}
+  var now=new Date().toISOString();
+  var next=JSON.parse(JSON.stringify(STATE));
+  next.entries[k]={scores:f.scores,ach:f.ach,app:f.app,draw:f.draw,att:f.att,locked:!!lock,savedAt:now,lockedAt:lock?now:null};
+  keepForm(f);ui.saving=true;say(lock?'Locking…':'Saving…','info');render();
+  var use=Promise.resolve({publish:function(){try{localStorage.setItem('tpt-state',JSON.stringify(next));return Promise.resolve();}catch(e){return Promise.reject({code:'storage'});}}});
+  use.then(function(art){
+    if(!art){ui.readOnly=true;throw{code:'unavailable'};}
+    ss('tpt-flash',lock?'Rating locked for '+f.p.name+', '+period(sel.per).label+'.':'Draft saved for '+f.p.name+', '+period(sel.per).label+'.');
+    return art.publish(buildDoc(next));
+  }).then(function(){
+    STATE=next;ui.saving=false;ui.confirm=false;ui.msg=null;ui.flash=ss('tpt-flash')||(lock?'Rating locked.':'Draft saved.');render();
+  }).catch(function(e){
+    ss('tpt-flash');ui.saving=false;ui.confirm=false;var c=e&&(e.code||e.message)||'';
+    if(/not_granted|not_writer|unavailable/.test(c)){ui.readOnly=true;say('Not saved. This view cannot save changes; open the tracker with edit access and try again.','err');}
+    else if(/storage/.test(c))say('Not saved. This browser is blocking storage for this page. Leave private browsing and try again.','err');
+    else if(/conflict/.test(c))say('Not saved. Someone else saved at the same moment; the page will refresh, then enter this again.','err');
+    else say('Not saved. Check the connection and try again.','err');
+    render();
+  });
+}
+root.addEventListener('click',function(ev){
+  var b=ev.target.closest('[data-act]');if(!b)return;var a=b.getAttribute('data-act');
+  if(a!=='export'&&a!=='backup'&&a!=='restore-do')ui.flash=null;
+  if(a==='nav'){ui.msg=null;ui.confirm=false;ui.anim=true;var nv=b.getAttribute('data-view');if(view()===nv)render();else location.hash=nv;}
+  else if(a==='asof'){ui.asOf=b.getAttribute('data-per');ui.anim=true;render();}
+  else if(a==='sample'){ui.sample=!ui.sample;ui.anim=true;ui.recPer=null;render();}
+  else if(a==='open-rate'||a==='open-rec'){
+    sel.pid=b.getAttribute('data-pid');ls('pid',sel.pid);ui.recPer=null;
+    if(b.getAttribute('data-per')){sel.per=b.getAttribute('data-per');ls('per',sel.per);}
+    ui.msg=null;ui.confirm=false;ui.anim=true;var ov=a==='open-rate'?'rate':'records';if(view()===ov)render();else location.hash=ov;window.scrollTo(0,0);
+  }
+  else if(a==='filter'){var ft=b.getAttribute('data-t');ui.filter=ui.filter===ft?null:ft;render();}
+  else if(a==='focus'){var fp=b.getAttribute('data-pid');ui.focus=ui.focus===fp?null:fp;render();}
+  else if(a==='bench'){var rb=document.getElementById('s'+b.getAttribute('data-i')+'-'+b.getAttribute('data-v'));if(rb){rb.checked=true;live();}}
+  else if(a==='pick-per'){ui.recPer=b.getAttribute('data-per');render();}
+  else if(a==='export')doExport();
+  else if(a==='backup'){dl('team-performance-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(STATE),'application/json');ui.flash='Backup downloaded. Keep the file somewhere safe.';render();}
+  else if(a==='restore-cancel'){ui.restore=null;render();}
+  else if(a==='restore-do'){try{localStorage.setItem('tpt-state',JSON.stringify(ui.restore));STATE=ui.restore;ui.flash='Backup restored.';}catch(e){ui.flash='Could not restore: this browser is blocking storage.';}ui.restore=null;ui.anim=true;render();}
+  else if(a==='save-draft')save(false);
+  else if(a==='ask-lock'){var f=readForm();keepForm(f);if(weighted(f.p,f.scores)==null){say('Score all five aspects before locking.','err');}else{ui.msg=null;ui.confirm=true;}render();}
+  else if(a==='cancel-lock'){keepForm(readForm());ui.confirm=false;render();}
+  else if(a==='do-lock')save(true);
+});
+root.addEventListener('change',function(ev){
+  var t=ev.target;
+  if(t.id==='restore-file'){var fl=t.files&&t.files[0];if(!fl)return;var rd=new FileReader();rd.onload=function(){try{var o=JSON.parse(rd.result);if(!o||typeof o.entries!=='object'||o.entries===null)throw 0;ui.restore={v:1,entries:o.entries};ui.flash=null;}catch(e){ui.restore=null;ui.flash='That file is not a tracker backup.';}render();};rd.readAsText(fl);return;}
+  if(t.id==='sel-pid'){sel.pid=t.value;ls('pid',sel.pid);ui.recPer=null;ui.msg=null;ui.confirm=false;render();}
+  else if(t.id==='sel-per'){sel.per=t.value;ls('per',sel.per);ui.msg=null;ui.confirm=false;render();}
+  else if(t.id==='sel-asof'){ui.asOf=t.value;render();}
+  else if(t.id==='calc-pid'){ui.calc.pid=t.value;render();}
+  else if(t.name&&/^s[0-4]$/.test(t.name))live();
+});
+root.addEventListener('input',function(ev){var id=ev.target.id||'';if(/^calc-[0-4]$/.test(id))calcLive();else if(/^f-(work|present)$/.test(id))live();});
+root.addEventListener('submit',function(ev){ev.preventDefault();});
+window.addEventListener('hashchange',function(){ui.anim=true;render();});
+root.addEventListener('pointermove',function(ev){var c=ev.target.closest&&ev.target.closest('.card');if(!c)return;var r=c.getBoundingClientRect();c.style.setProperty('--mx',(ev.clientX-r.left)+'px');c.style.setProperty('--my',(ev.clientY-r.top)+'px');});
+render();
+})();
+</script></body></html>
