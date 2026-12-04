@@ -673,7 +673,7 @@ if(FB_OK){
     unsub=q.onSnapshot(function(snap){
       var e={};snap.forEach(function(d){e[keyOf(d.id)]=d.data();});STATE={v:1,entries:e};
       var first=ui.gate!=='in';ui.gate='in';if(first)ui.anim=true;
-      if(first||view()!=='rate'||!document.getElementById('rate-form'))render();
+      var ce=e[key(sel.per,sel.pid)];if(first||view()!=='rate'||!document.getElementById('rate-form')||(ce&&ce.locked))render();
     },function(){ui.gate='denied';render();});
     if(ui.owner)db.doc('config/access').get().then(function(s){ui.viewers=(s.exists&&s.data().viewers)||[];if(view()==='records')render();}).catch(function(){});
   });
